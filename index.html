@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Globe Travel Studio — 9:16 60fps Offline Route Animator</title>
+    <meta
+      name="description"
+      content="Create 100% offline 9:16 60fps 3D globe travel animations from Google Timeline, Records, Semantic Location History, and GeoJSON files."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23071324' stroke='%2322d3ee' stroke-width='2.5'/%3E%3Cpath d='M6 16h20M16 2a20 20 0 0 1 0 28M16 2a20 20 0 0 0 0 28' fill='none' stroke='%2322d3ee' stroke-width='1.5' opacity='0.75'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" class="studio-shell theme-cyan">
+      <aside class="studio-sidebar" aria-label="Studio controls">
+        <header class="studio-header">
+          <div class="brand-row">
+            <span class="brand-orb" aria-hidden="true"></span>
+            <div>
+              <h1>3D Globe Travel Studio</h1>
+              <p class="subtitle">9:16 (1080×1920) · 60fps · 100% Offline</p>
+            </div>
+          </div>
+        </header>
+
+        <section class="control-card" aria-labelledby="sec-location-heading">
+          <div class="section-head">
+            <h2 id="sec-location-heading">1. LOCATION HISTORY</h2>
+            <span class="badge-zero-net">ZERO NETWORK</span>
+          </div>
+
+          <input
+            id="file-input"
+            class="sr-only-input"
+            type="file"
+          />
+
+          <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Drop or select Timeline JSON file">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p class="drop-title">Drop Timeline.json here</p>
+            <p class="drop-formats">Timeline · Records · Semantic · GeoJSON</p>
+          </label>
+
+          <div class="btn-row">
+            <label id="btn-choose-file" for="file-input" class="btn btn-secondary btn-label">
+              Choose JSON File
+            </label>
+            <button id="btn-sample-json" type="button" class="btn btn-secondary">
+              Sample JSON
+            </button>
+          </div>
+
+          <div id="status-line" class="status-line" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="status-text">Ready · Default globe route loaded</span>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="slider-min-hop">Min Hop Distance</label>
+              <span id="val-min-hop" class="value-readout">100 km</span>
+            </div>
+            <input
+              id="slider-min-hop"
+              type="range"
+              min="10"
+              max="1000"
+              step="10"
+              value="100"
+            />
+            <p class="help-text">
+              Merges local city movement under this distance unless entering a new country.
+            </p>
+          </div>
+
+          <div class="control-group">
+            <span class="field-label">Date Range Filter (UI only — never on video)</span>
+            <div id="date-preset-group" class="seg-group seg-4" role="group" aria-label="Date range presets">
+              <button type="button" class="seg-btn" data-preset="1Y">1Y</button>
+              <button type="button" class="seg-btn is-active" data-preset="2Y">2Y</button>
+              <button type="button" class="seg-btn" data-preset="ALL">All</button>
+              <button type="button" class="seg-btn" data-preset="CUSTOM">Custom</button>
+            </div>
+            <p id="date-window-readout" class="help-text"></p>
+
+            <div id="custom-date-panel" class="custom-date-panel" hidden>
+              <label class="date-field">
+                <span>From (Date &amp; Time)</span>
+                <input id="input-custom-start" type="datetime-local" />
+              </label>
+              <label class="date-field">
+                <span>To (Date &amp; Time)</span>
+                <input id="input-custom-end" type="datetime-local" />
+              </label>
+            </div>
+          </div>
+
+          <div id="summary-pill" class="summary-pill">0 hops · 0 countries</div>
+        </section>
+
+        <section class="control-card" aria-labelledby="sec-style-heading">
+          <div class="section-head">
+            <h2 id="sec-style-heading">2. GLOBE STYLE</h2>
+          </div>
+
+          <div class="control-group">
+            <span class="field-label">Color Theme</span>
+            <div id="theme-group" class="seg-group seg-2" role="group" aria-label="Color theme">
+              <button id="btn-theme-cyan" type="button" class="seg-btn is-active" data-theme="cyan">
+                <span class="swatch swatch-cyan" aria-hidden="true"></span>
+                Soft Cyan
+              </button>
+              <button id="btn-theme-gold" type="button" class="seg-btn" data-theme="gold">
+                <span class="swatch swatch-gold" aria-hidden="true"></span>
+                Warm Gold
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="field-label">Arrival Label Mode</span>
+            <div id="label-mode-group" class="seg-group seg-3" role="group" aria-label="Arrival label mode">
+              <button type="button" class="seg-btn is-active" data-label="flag_name">Flag + Name</button>
+              <button type="button" class="seg-btn" data-label="flag_only">Flag Only</button>
+              <button type="button" class="seg-btn" data-label="name_only">Name Only</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="slider-zoom">Arrival / Focus Zoom</label>
+              <span id="val-zoom" class="value-readout">1.35×</span>
+            </div>
+            <input
+              id="slider-zoom"
+              type="range"
+              min="0.80"
+              max="3.00"
+              step="0.05"
+              value="1.35"
+            />
+            <p class="help-text" id="zoom-span-readout">
+              Regional close-up (~690 km frame width) with dynamic orbital pull-back on flights.
+            </p>
+          </div>
+
+          <div class="control-group">
+            <span class="field-label">Animation Duration</span>
+            <div id="duration-group" class="seg-group seg-3" role="group" aria-label="Animation duration">
+              <button type="button" class="seg-btn" data-duration="30">30s</button>
+              <button type="button" class="seg-btn is-active" data-duration="60">60s</button>
+              <button type="button" class="seg-btn" data-duration="90">90s</button>
+            </div>
+          </div>
+
+          <p class="privacy-note">
+            Strict Privacy: NO dates, timestamps, years, or months are ever rendered on the 1080×1920 video canvas.
+          </p>
+        </section>
+
+        <section class="control-card" aria-labelledby="sec-export-heading">
+          <div class="section-head">
+            <h2 id="sec-export-heading">3. EXPORT 60FPS VIDEO</h2>
+          </div>
+          <button id="btn-export-webm" type="button" class="btn btn-primary">
+            Export .webm (1080×1920)
+          </button>
+          <div id="export-progress-wrap" class="export-progress-wrap" hidden>
+            <div class="export-progress-meta">
+              <span id="export-progress-label">Rendering 1080×1920 @ 60fps…</span>
+              <span id="export-progress-pct">0%</span>
+            </div>
+            <div class="export-bar-track">
+              <div id="export-bar-fill" class="export-bar-fill"></div>
+            </div>
+            <button id="btn-cancel-export" type="button" class="btn btn-secondary btn-compact">
+              Cancel Export
+            </button>
+          </div>
+        </section>
+
+        <section class="control-card itinerary-card" aria-labelledby="sec-stops-heading">
+          <div class="section-head">
+            <h2 id="sec-stops-heading">ROUTE STOPS (JUMP TO INSPECT)</h2>
+          </div>
+          <ol id="stops-list" class="stops-list"></ol>
+        </section>
+      </aside>
+
+      <main class="studio-stage">
+        <div class="viewport-wrapper">
+          <div class="canvas-frame" id="canvas-frame">
+            <canvas id="globe-canvas" aria-label="3D Globe Preview Canvas"></canvas>
+            <canvas id="hud-canvas" aria-hidden="true"></canvas>
+          </div>
+
+          <div class="playback-bar" role="region" aria-label="Playback controls">
+            <button
+              id="btn-play-pause"
+              type="button"
+              class="icon-btn"
+              aria-label="Pause playback"
+              title="Play / Pause"
+            >
+              <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+              <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" hidden>
+                <path d="M7 4.5v15l12-7.5-12-7.5z" />
+              </svg>
+            </button>
+
+            <button
+              id="btn-restart"
+              type="button"
+              class="icon-btn"
+              aria-label="Restart animation"
+              title="Restart"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <input
+              id="timeline-scrubber"
+              type="range"
+              min="0"
+              max="60"
+              step="0.016"
+              value="0"
+              aria-label="Animation timeline scrubber"
+            />
+
+            <span id="time-readout" class="time-readout">00:00 / 01:00</span>
+            <span class="fps-badge">60 FPS</span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

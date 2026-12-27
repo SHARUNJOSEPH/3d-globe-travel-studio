@@ -483,4 +483,10 @@ class TravelStudioApp {
   };
 }
 
-new TravelStudioApp();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    new TravelStudioApp();
+  });
+} else {
+  new TravelStudioApp();
+}
